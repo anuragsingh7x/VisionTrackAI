@@ -1,4 +1,4 @@
-# VisionTrack AI
+# CodeAlpha_VisionTrack AI
 
 **Real-Time AI Object Detection & Smart Multi-Object Tracking**
 
