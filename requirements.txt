@@ -1,0 +1,27 @@
+# VisionTrack AI — Python Dependencies
+# Install with: pip install -r requirements.txt
+# ───────────────────────────────────────────────────────
+
+# Web framework
+Flask==3.0.3
+Werkzeug==3.0.3
+
+# Computer Vision
+opencv-python==4.10.0.84
+opencv-contrib-python==4.10.0.84
+
+# AI / Object Detection (YOLO11 / YOLOv8)
+ultralytics==8.3.2
+
+# Image processing
+Pillow==10.4.0
+numpy==1.26.4
+
+# Production WSGI server (for deployment)
+gunicorn==22.0.0
+
+# Optional voice announcements (can be skipped on servers)
+pyttsx3==2.90
+
+# Utilities
+python-dotenv==1.0.1

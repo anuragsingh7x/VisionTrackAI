@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VisionTrack AI — Real-Time Object Detection & Tracking</title>
+  <link rel="stylesheet" href="/static/style.css" />
+  <!-- Phosphor Icons (MIT, no key needed) -->
+  <script src="https://unpkg.com/@phosphor-icons/web@2.1.1/src/index.js" defer></script>
+</head>
+<body>
+
+<!-- ═══════════════════════════════════════════════════════════════════════════
+     NAVIGATION BAR
+════════════════════════════════════════════════════════════════════════════ -->
+<nav class="navbar">
+  <div class="nav-brand">
+    <div class="brand-icon">
+      <svg width="28" height="28" viewBox="0 0 28 28" fill="none">
+        <rect x="2" y="2" width="10" height="10" rx="2" fill="var(--accent)" opacity="0.9"/>
+        <rect x="16" y="2" width="10" height="10" rx="2" fill="var(--accent2)" opacity="0.8"/>
+        <rect x="2" y="16" width="10" height="10" rx="2" fill="var(--accent2)" opacity="0.8"/>
+        <rect x="16" y="16" width="10" height="10" rx="2" fill="var(--accent)" opacity="0.6"/>
+        <!-- Crosshair lines -->
+        <line x1="14" y1="0" x2="14" y2="28" stroke="var(--accent)" stroke-width="1.5" opacity="0.4"/>
+        <line x1="0" y1="14" x2="28" y2="14" stroke="var(--accent)" stroke-width="1.5" opacity="0.4"/>
+      </svg>
+    </div>
+    <span class="brand-name">VisionTrack <span class="brand-ai">AI</span></span>
+    <span class="brand-badge">BETA</span>
+  </div>
+
+  <div class="nav-tabs">
+    <button class="nav-tab active" data-tab="webcam">
+      <i class="ph ph-webcam"></i> Webcam
+    </button>
+    <button class="nav-tab" data-tab="image">
+      <i class="ph ph-image"></i> Image
+    </button>
+    <button class="nav-tab" data-tab="video">
+      <i class="ph ph-film-strip"></i> Video
+    </button>
+    <button class="nav-tab" data-tab="history">
+      <i class="ph ph-clock-counter-clockwise"></i> History
+    </button>
+  </div>
+
+  <div class="nav-actions">
+    <button class="btn-icon" id="themeToggle" title="Toggle theme">
+      <i class="ph ph-moon"></i>
+    </button>
+    <button class="btn-icon" id="voiceToggle" title="Toggle voice">
+      <i class="ph ph-speaker-simple-x"></i>
+    </button>
+    <div class="nav-status">
+      <span class="status-dot" id="statusDot"></span>
+      <span id="statusText">Idle</span>
+    </div>
+  </div>
+</nav>
+
+
+<!-- ═══════════════════════════════════════════════════════════════════════════
+     HERO BANNER
+════════════════════════════════════════════════════════════════════════════ -->
+<section class="hero">
+  <div class="hero-glow"></div>
+  <div class="hero-content">
+    <div class="hero-tag">
+      <span class="pulse-dot"></span> AI-Powered Detection
+    </div>
+    <h1 class="hero-title">
+      Real-Time Object Detection<br/>
+      <span class="gradient-text">& Smart Multi-Object Tracking</span>
+    </h1>
+    <p class="hero-subtitle">
+      Powered by YOLO11 &amp; ByteTrack — Detect, track, and count objects
+      across webcam streams, images, and videos.
+    </p>
+    <div class="hero-pills">
+      <span class="pill"><i class="ph ph-lightning"></i> YOLO11</span>
+      <span class="pill"><i class="ph ph-path"></i> ByteTrack</span>
+      <span class="pill"><i class="ph ph-graph"></i> 80 Classes</span>
+      <span class="pill"><i class="ph ph-video-camera"></i> Live Webcam</span>
+    </div>
+  </div>
+</section>
+
+
+<!-- ═══════════════════════════════════════════════════════════════════════════
+     MAIN CONTENT
+════════════════════════════════════════════════════════════════════════════ -->
+<main class="main-grid">
+
+  <!-- ── LEFT COLUMN: Video / Input ───────────────────────────────────────── -->
+  <div class="col-feed">
+
+    <!-- WEBCAM PANEL -->
+    <div class="panel" id="panel-webcam">
+      <div class="panel-header">
+        <h2><i class="ph ph-webcam"></i> Live Webcam Detection</h2>
+        <div class="panel-badges">
+          <span class="badge badge-live" id="liveBadge">● LIVE</span>
+          <span class="badge" id="recordBadge" style="display:none">⏺ REC</span>
+        </div>
+      </div>
+
+      <div class="video-container" id="videoContainer">
+        <div class="video-placeholder" id="videoPlaceholder">
+          <div class="placeholder-icon">
+            <i class="ph ph-webcam"></i>
+          </div>
+          <p>Click <strong>Start Webcam</strong> to begin detection</p>
+          <p class="placeholder-hint">Requires a connected webcam</p>
+        </div>
+        <img id="webcamFeed" src="" alt="Webcam feed" style="display:none"/>
+        <div class="video-overlay" id="videoOverlay" style="display:none">
+          <span class="overlay-badge">PAUSED</span>
+        </div>
+      </div>
+
+      <div class="controls-row">
+        <button class="btn btn-primary" id="btnStart">
+          <i class="ph ph-play-circle"></i> Start Webcam
+        </button>
+        <button class="btn btn-danger" id="btnStop" disabled>
+          <i class="ph ph-stop-circle"></i> Stop
+        </button>
+        <button class="btn btn-secondary" id="btnPause" disabled>
+          <i class="ph ph-pause-circle"></i> Pause
+        </button>
+        <button class="btn btn-secondary" id="btnResume" disabled style="display:none">
+          <i class="ph ph-play"></i> Resume
+        </button>
+        <button class="btn btn-secondary" id="btnSnapshot" disabled>
+          <i class="ph ph-camera"></i> Snapshot <kbd>S</kbd>
+        </button>
+        <button class="btn btn-accent" id="btnRecord" disabled>
+          <i class="ph ph-record"></i> Record
+        </button>
+        <button class="btn btn-success" id="btnStopRecord" disabled style="display:none">
+          <i class="ph ph-stop"></i> Stop Rec
+        </button>
+      </div>
+    </div>
+
+    <!-- IMAGE PANEL -->
+    <div class="panel" id="panel-image" style="display:none">
+      <div class="panel-header">
+        <h2><i class="ph ph-image"></i> Image Detection</h2>
+      </div>
+
+      <div class="upload-zone" id="imageDropZone">
+        <input type="file" id="imageInput" accept=".jpg,.jpeg,.png" hidden />
+        <div class="drop-content" id="imageDropContent">
+          <i class="ph ph-upload-simple"></i>
+          <p>Drag &amp; drop an image here, or</p>
+          <button class="btn btn-primary" onclick="document.getElementById('imageInput').click()">
+            Browse Files
+          </button>
+          <p class="hint">Supports: JPG, JPEG, PNG</p>
+        </div>
+      </div>
+
+      <div id="imagePreviewWrap" style="display:none">
+        <div class="image-compare">
+          <div class="compare-box">
+            <span class="compare-label">Original</span>
+            <img id="imgOriginal" alt="Original" />
+          </div>
+          <div class="compare-box">
+            <span class="compare-label">Detected</span>
+            <img id="imgDetected" alt="Detected" />
+          </div>
+        </div>
+      </div>
+
+      <div class="controls-row" id="imageControls" style="display:none">
+        <button class="btn btn-primary" id="btnRunImage">
+          <i class="ph ph-magnifying-glass"></i> Run Detection
+        </button>
+        <button class="btn btn-success" id="btnDownloadImage" disabled>
+          <i class="ph ph-download-simple"></i> Download Result
+        </button>
+        <button class="btn btn-secondary" id="btnClearImage">
+          <i class="ph ph-trash"></i> Clear
+        </button>
+      </div>
+
+      <div id="imageResults" class="results-box" style="display:none"></div>
+    </div>
+
+    <!-- VIDEO PANEL -->
+    <div class="panel" id="panel-video" style="display:none">
+      <div class="panel-header">
+        <h2><i class="ph ph-film-strip"></i> Video Detection</h2>
+      </div>
+
+      <div class="upload-zone" id="videoDropZone">
+        <input type="file" id="videoInput" accept=".mp4,.avi,.mov" hidden />
+        <div class="drop-content" id="videoDropContent">
+          <i class="ph ph-video-camera"></i>
+          <p>Drag &amp; drop a video here, or</p>
+          <button class="btn btn-primary" onclick="document.getElementById('videoInput').click()">
+            Browse Files
+          </button>
+          <p class="hint">Supports: MP4, AVI, MOV — Max 500MB</p>
+        </div>
+      </div>
+
+      <div id="videoPreviewWrap" style="display:none">
+        <video id="videoPreview" controls class="video-preview"></video>
+      </div>
+
+      <div class="progress-wrap" id="videoProgress" style="display:none">
+        <div class="progress-label">
+          <span>Processing video…</span>
+          <span id="progressPct">—</span>
+        </div>
+        <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+      </div>
+
+      <div class="controls-row" id="videoControls" style="display:none">
+        <button class="btn btn-primary" id="btnRunVideo">
+          <i class="ph ph-play-circle"></i> Process Video
+        </button>
+        <button class="btn btn-success" id="btnDownloadVideo" disabled>
+          <i class="ph ph-download-simple"></i> Download Result
+        </button>
+        <button class="btn btn-secondary" id="btnClearVideo">
+          <i class="ph ph-trash"></i> Clear
+        </button>
+      </div>
+
+      <div id="videoResults" class="results-box" style="display:none"></div>
+    </div>
+
+    <!-- HISTORY PANEL -->
+    <div class="panel" id="panel-history" style="display:none">
+      <div class="panel-header">
+        <h2><i class="ph ph-clock-counter-clockwise"></i> Detection History</h2>
+        <div class="panel-actions">
+          <div class="search-box">
+            <i class="ph ph-magnifying-glass"></i>
+            <input type="text" id="historySearch" placeholder="Search sessions…"/>
+          </div>
+          <button class="btn btn-danger btn-sm" id="btnClearHistory">
+            <i class="ph ph-trash"></i> Clear
+          </button>
+        </div>
+      </div>
+      <div id="historyList" class="history-list">
+        <div class="empty-state">
+          <i class="ph ph-database"></i>
+          <p>No detection sessions yet.</p>
+          <p>Run detection on an image or video to see history here.</p>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /col-feed -->
+
+
+  <!-- ── RIGHT COLUMN: Stats & Controls ──────────────────────────────────── -->
+  <aside class="col-stats">
+
+    <!-- Live Stats Cards -->
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-icon accent"><i class="ph ph-gauge"></i></div>
+        <div class="stat-value" id="statFps">0.0</div>
+        <div class="stat-label">FPS</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon accent2"><i class="ph ph-timer"></i></div>
+        <div class="stat-value" id="statInf">0ms</div>
+        <div class="stat-label">Inference</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon green"><i class="ph ph-cube"></i></div>
+        <div class="stat-value" id="statObjs">0</div>
+        <div class="stat-label">Objects</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon yellow"><i class="ph ph-frames"></i></div>
+        <div class="stat-value" id="statFrames">0</div>
+        <div class="stat-label">Frames</div>
+      </div>
+    </div>
+
+    <!-- Model Info -->
+    <div class="info-card">
+      <div class="info-row">
+        <span class="info-label"><i class="ph ph-cpu"></i> Model</span>
+        <span class="info-value" id="infoModel">YOLO11n</span>
+      </div>
+      <div class="info-row">
+        <span class="info-label"><i class="ph ph-crosshair"></i> Source</span>
+        <span class="info-value" id="infoSource">None</span>
+      </div>
+      <div class="info-row">
+        <span class="info-label"><i class="ph ph-sliders"></i> Confidence</span>
+        <span class="info-value" id="infoConf">40%</span>
+      </div>
+    </div>
+
+    <!-- Confidence Slider -->
+    <div class="panel-section">
+      <h3 class="section-title"><i class="ph ph-sliders"></i> Confidence Threshold</h3>
+      <div class="slider-wrap">
+        <input type="range" id="confSlider" min="10" max="90" step="10" value="40" class="slider"/>
+        <div class="slider-ticks">
+          <span>10%</span><span>30%</span><span>50%</span><span>70%</span><span>90%</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Live Object Counters -->
+    <div class="panel-section">
+      <h3 class="section-title"><i class="ph ph-list-numbers"></i> Object Counter</h3>
+      <div id="objectCounters" class="counter-grid">
+        <div class="counter-empty">No detections yet</div>
+      </div>
+    </div>
+
+    <!-- Active Tracking IDs -->
+    <div class="panel-section">
+      <h3 class="section-title"><i class="ph ph-path"></i> Active Tracking IDs</h3>
+      <div id="trackingIds" class="tracking-id-wrap">
+        <span class="tracking-empty">–</span>
+      </div>
+    </div>
+
+    <!-- Keyboard Shortcuts -->
+    <div class="panel-section shortcuts-card">
+      <h3 class="section-title"><i class="ph ph-keyboard"></i> Shortcuts</h3>
+      <div class="shortcut-list">
+        <div class="shortcut-row">
+          <kbd>Space</kbd><span>Pause / Resume</span>
+        </div>
+        <div class="shortcut-row">
+          <kbd>S</kbd><span>Snapshot</span>
+        </div>
+        <div class="shortcut-row">
+          <kbd>R</kbd><span>Start Record</span>
+        </div>
+        <div class="shortcut-row">
+          <kbd>Esc</kbd><span>Stop Detection</span>
+        </div>
+      </div>
+    </div>
+
+  </aside>
+
+</main>
+
+
+<!-- ═══════════════════════════════════════════════════════════════════════════
+     TOAST NOTIFICATION
+════════════════════════════════════════════════════════════════════════════ -->
+<div class="toast-container" id="toastContainer"></div>
+
+
+<!-- ═══════════════════════════════════════════════════════════════════════════
+     LOADING OVERLAY
+════════════════════════════════════════════════════════════════════════════ -->
+<div class="loading-overlay" id="loadingOverlay" style="display:none">
+  <div class="loader-card">
+    <div class="spinner"></div>
+    <p id="loadingText">Processing…</p>
+  </div>
+</div>
+
+
+<!-- ═══════════════════════════════════════════════════════════════════════════
+     FOOTER
+════════════════════════════════════════════════════════════════════════════ -->
+<footer class="footer">
+  <div class="footer-inner">
+    <div class="footer-brand">
+      <strong>VisionTrack AI</strong> — Real-Time Detection &amp; Tracking
+    </div>
+    <div class="footer-meta">
+      Built with YOLO11 · ByteTrack · Flask · OpenCV
+      <span class="footer-sep">·</span>
+      CodeAlpha AI Internship — Task 4
+    </div>
+  </div>
+</footer>
+
+<script src="/static/script.js"></script>
+</body>
+</html>
